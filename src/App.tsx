@@ -12,6 +12,7 @@ import Home from "./pages/Home";
 // Code-split: público (Catalogo) y todo el panel admin se cargan on-demand,
 // así el visitante de la home no descarga el JS del catálogo ni del admin.
 const Catalogo = lazy(() => import("./pages/Catalogo"));
+const Producto = lazy(() => import("./pages/Producto"));
 const Terminos = lazy(() => import("./pages/Terminos"));
 const Privacidad = lazy(() => import("./pages/Privacidad"));
 const Cambios = lazy(() => import("./pages/Cambios"));
@@ -57,6 +58,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<PublicLayout><><Home /><Footer /></></PublicLayout>} />
               <Route path="/catalogo" element={<PublicLayout><><Catalogo /><Footer /></></PublicLayout>} />
+              <Route path="/producto/:id" element={<PublicLayout><><Producto /><Footer /></></PublicLayout>} />
               <Route path="/terminos" element={<PublicLayout><><Terminos /><Footer /></></PublicLayout>} />
               <Route path="/privacidad" element={<PublicLayout><><Privacidad /><Footer /></></PublicLayout>} />
               <Route path="/cambios-y-devoluciones" element={<PublicLayout><><Cambios /><Footer /></></PublicLayout>} />

@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { Link } from "react-router";
 import { ShoppingBag, Check, Heart, ChevronLeft, ChevronRight, Play, X } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 
@@ -158,7 +159,9 @@ export default function ProductCard({ product }: ProductCardProps) {
         {/* Content */}
         <div className="p-4 pt-3">
           <p className="font-body text-[0.7rem] text-[#D4A5A5] uppercase tracking-[2px] font-medium mb-1">{product.category}</p>
-          <h3 className="font-display font-semibold text-[1.05rem] text-[#2D2D2D] leading-tight mb-2 line-clamp-1">{product.name}</h3>
+          <Link to={`/producto/${product.id}`} className="block group/name">
+            <h3 className="font-display font-semibold text-[1.05rem] text-[#2D2D2D] leading-tight mb-2 line-clamp-1 group-hover/name:text-[#D4A5A5] transition-colors">{product.name}</h3>
+          </Link>
 
           <div className="flex items-center gap-2.5 mb-3">
             <span className="font-body font-bold text-lg text-[#2D2D2D]">${(salePrice ?? price).toLocaleString("es-AR")}</span>
