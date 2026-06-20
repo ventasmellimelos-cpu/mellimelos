@@ -5,7 +5,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { eq } from "drizzle-orm";
 import * as schema from "@db/schema";
-import { products, productVariants, orders, settings, uploads } from "@db/schema";
+import { products, productVariants, orders, settings, uploads, blogPosts } from "@db/schema";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {
@@ -85,6 +85,20 @@ export function ensureSchema(): Promise<void> {
         filename VARCHAR(255) NOT NULL,
         mime_type VARCHAR(100) NOT NULL,
         data TEXT NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS blog_posts (
+        id SERIAL PRIMARY KEY,
+        slug TEXT NOT NULL UNIQUE,
+        title TEXT NOT NULL,
+        excerpt TEXT NOT NULL,
+        content TEXT NOT NULL,
+        author TEXT NOT NULL,
+        category TEXT NOT NULL,
+        tags TEXT[] NOT NULL DEFAULT '{}',
+        cover_image TEXT,
+        published_at TIMESTAMP NOT NULL,
         created_at TIMESTAMP NOT NULL DEFAULT NOW()
       );
     `);
@@ -262,6 +276,47 @@ export async function getUploadById(id: number): Promise<any | null> {
   await ensureSchema();
   const rows = await db.select().from(uploads).where(eq(uploads.id, id)).limit(1);
   return rows[0] ?? null;
+}
+
+// ============ Blog Posts ============
+export async function getAllBlogPosts(): Promise<any[]> {
+  await ensureSchema();
+  return await db.select().from(blogPosts).orderBy(blogPosts.publishedAt);
+}
+
+export async function getBlogPostBySlug(slug: string): Promise<any | null> {
+  await ensureSchema();
+  const rows = await db.select().from(blogPosts).where(eq(blogPosts.slug, slug)).limit(1);
+  return rows[0] ?? null;
+}
+
+export async function createBlogPost(data: {
+  slug: string;
+  title: string;
+  excerpt: string;
+  content: string;
+  author: string;
+  category: string;
+  tags?: string[];
+  coverImage?: string | null;
+  publishedAt: Date;
+}): Promise<any> {
+  await ensureSchema();
+  const rows = await db
+    .insert(blogPosts)
+    .values({
+      slug: data.slug,
+      title: data.title,
+      excerpt: data.excerpt,
+      content: data.content,
+      author: data.author,
+      category: data.category,
+      tags: data.tags ?? [],
+      coverImage: data.coverImage ?? null,
+      publishedAt: data.publishedAt,
+    })
+    .returning();
+  return rows[0];
 }
 
 // ============ Seed ============

@@ -14,4 +14,5 @@ export const env = {
   adminPassword: required("ADMIN_PASSWORD"),
   isProduction: process.env.NODE_ENV === "production",
   databaseUrl: required("DATABASE_URL"),
+  blogPublishSecret: process.env.BLOG_PUBLISH_SECRET ?? "",
 };

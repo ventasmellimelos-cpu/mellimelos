@@ -82,3 +82,17 @@ export const uploads = pgTable("uploads", {
   data: text("data").notNull(), // base64 encoded data
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+export const blogPosts = pgTable("blog_posts", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  excerpt: text("excerpt").notNull(),
+  content: text("content").notNull(),
+  author: text("author").notNull(),
+  category: text("category").notNull(),
+  tags: json("tags").$type<string[]>().notNull().default([]),
+  coverImage: text("cover_image"),
+  publishedAt: timestamp("published_at").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
