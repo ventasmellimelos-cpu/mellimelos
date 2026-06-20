@@ -23,6 +23,8 @@ const AdminDashboard = lazy(() => import("./admin/pages/AdminDashboard"));
 const AdminProducts = lazy(() => import("./admin/pages/AdminProducts"));
 const AdminOrders = lazy(() => import("./admin/pages/AdminOrders"));
 const AdminConfig = lazy(() => import("./admin/pages/AdminConfig"));
+const Blog = lazy(() => import("./pages/Blog"));
+const BlogPost = lazy(() => import("./pages/BlogPost"));
 
 function PageFallback() {
   return (
@@ -63,6 +65,8 @@ export default function App() {
               <Route path="/privacidad" element={<PublicLayout><><Privacidad /><Footer /></></PublicLayout>} />
               <Route path="/cambios-y-devoluciones" element={<PublicLayout><><Cambios /><Footer /></></PublicLayout>} />
               <Route path="/arrepentimiento" element={<PublicLayout><><Arrepentimiento /><Footer /></></PublicLayout>} />
+              <Route path="/blog" element={<PublicLayout><><Blog /><Footer /></></PublicLayout>} />
+              <Route path="/blog/:slug" element={<PublicLayout><><BlogPost /><Footer /></></PublicLayout>} />
               <Route path="/admin/login" element={<AdminLogin />} />
               <Route path="/admin" element={<AdminGuard><AdminDashboard /></AdminGuard>} />
               <Route path="/admin/productos" element={<AdminGuard><AdminProducts /></AdminGuard>} />

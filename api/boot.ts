@@ -7,7 +7,7 @@ import { readFileSync, existsSync } from "fs";
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { appRouter } from "./router";
 import { createContext } from "./context";
-import { ensureSchema, getUploadById, createUpload, seedIfEmpty } from "./json-store";
+import { ensureSchema, getUploadById, createUpload, seedIfEmpty, getAllBlogPosts, getBlogPostBySlug, createBlogPost } from "./json-store";
 import { checkPassword, issueToken, verifyToken, getBearer } from "./lib/auth";
 import restApi from "./rest-router";
 
@@ -143,6 +143,92 @@ app.use("/sw.js", serveStatic({ root: publicDir }));
 app.get("/googlef1998b4e5cab36b9.html", (c) =>
   c.text("google-site-verification: googlef1998b4e5cab36b9.html")
 );
+
+// ============ Blog API ============
+// GET /api/blog — public list of all posts
+app.get("/api/blog", async (c) => {
+  try {
+    const posts = await getAllBlogPosts();
+    return c.json(posts);
+  } catch (e) {
+    return c.json({ error: e instanceof Error ? e.message : "Error" }, 500);
+  }
+});
+
+// GET /api/blog/:slug — public single post
+app.get("/api/blog/:slug", async (c) => {
+  try {
+    const slug = c.req.param("slug");
+    const post = await getBlogPostBySlug(slug);
+    if (!post) return c.json({ error: "Post not found" }, 404);
+    return c.json(post);
+  } catch (e) {
+    return c.json({ error: e instanceof Error ? e.message : "Error" }, 500);
+  }
+});
+
+// POST /api/blog — create post (protected by x-publish-secret header)
+app.post("/api/blog", async (c) => {
+  const { env } = await import("./lib/env");
+  const secret = c.req.header("x-publish-secret") ?? "";
+  if (!env.blogPublishSecret || secret !== env.blogPublishSecret) {
+    return c.json({ error: "Unauthorized" }, 401);
+  }
+  try {
+    const body = await c.req.json();
+    const post = await createBlogPost({
+      slug: String(body.slug ?? ""),
+      title: String(body.title ?? ""),
+      excerpt: String(body.excerpt ?? ""),
+      content: String(body.content ?? ""),
+      author: String(body.author ?? ""),
+      category: String(body.category ?? ""),
+      tags: Array.isArray(body.tags) ? body.tags.map(String) : [],
+      coverImage: body.coverImage ? String(body.coverImage) : null,
+      publishedAt: body.publishedAt ? new Date(body.publishedAt as string) : new Date(),
+    });
+    return c.json(post, 201);
+  } catch (e) {
+    return c.json({ error: e instanceof Error ? e.message : "Error" }, 500);
+  }
+});
+
+// GET /feed.xml — RSS 2.0 feed
+app.get("/feed.xml", async (c) => {
+  try {
+    const posts = await getAllBlogPosts();
+    const escape = (s: string) =>
+      s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const items = posts
+      .map((p: any) => {
+        const pubDate = new Date(p.publishedAt).toUTCString();
+        return `
+    <item>
+      <title>${escape(p.title)}</title>
+      <link>https://www.mellimelos.site/blog/${escape(p.slug)}</link>
+      <guid>https://www.mellimelos.site/blog/${escape(p.slug)}</guid>
+      <description>${escape(p.excerpt)}</description>
+      <pubDate>${pubDate}</pubDate>
+      <category>${escape(p.category)}</category>
+    </item>`;
+      })
+      .join("");
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Melli Melos Blog</title>
+    <link>https://www.mellimelos.site/blog</link>
+    <description>Consejos, novedades y guías sobre ropa de bebé premium</description>
+    <language>es-AR</language>
+    <atom:link href="https://www.mellimelos.site/feed.xml" rel="self" type="application/rss+xml" />${items}
+  </channel>
+</rss>`;
+    c.header("Content-Type", "application/rss+xml; charset=UTF-8");
+    return c.body(xml);
+  } catch (e) {
+    return c.text(`Error generating feed: ${e instanceof Error ? e.message : "unknown"}`, 500);
+  }
+});
 
 // REST API
 app.route("/api", restApi);
